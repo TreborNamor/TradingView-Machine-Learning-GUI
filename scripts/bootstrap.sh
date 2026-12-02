@@ -4,16 +4,6 @@ set -euo pipefail
 MODE="${1:-local}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
-REPO_URL="https://github.com/<org>/tradingview-backtest.git"
-
-if command -v git >/dev/null 2>&1; then
-  ORIGIN_URL="$(git config --get remote.origin.url 2>/dev/null || true)"
-  if [[ "$ORIGIN_URL" =~ ^git@github\.com:(.+)\.git$ ]]; then
-    REPO_URL="https://github.com/${BASH_REMATCH[1]}.git"
-  elif [[ "$ORIGIN_URL" =~ ^https://github\.com/.+\.git$ ]]; then
-    REPO_URL="$ORIGIN_URL"
-  fi
-fi
 
 require_cmd() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -38,17 +28,17 @@ run_local() {
 
 run_pipx() {
   require_cmd pipx
-  pipx install --force "git+$REPO_URL"
-  tradingview-backtest --help >/dev/null
+  pipx install --force .
+  hyperview --help >/dev/null
   echo "Bootstrap complete. Run commands with:"
-  echo "  tradingview-backtest <command>"
+  echo "  hyperview <command>"
 }
 
 run_uvx() {
   require_cmd uvx
-  uvx --from "git+$REPO_URL" tradingview-backtest --help >/dev/null
+  uvx --from . hyperview --help >/dev/null
   echo "Bootstrap complete. Run commands with:"
-  echo "  uvx --from git+$REPO_URL tradingview-backtest <command>"
+  echo "  uvx --from . hyperview <command>"
 }
 
 run_pip() {

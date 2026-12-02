@@ -14,21 +14,6 @@ function Require-Command {
     }
 }
 
-function Resolve-RepoUrl {
-    if (Get-Command git -ErrorAction SilentlyContinue) {
-        $origin = (git config --get remote.origin.url 2>$null)
-        if ($origin) {
-            if ($origin -match "^git@github\.com:(.+)\.git$") {
-                return "https://github.com/$($Matches[1]).git"
-            }
-            if ($origin -match "^https://github\.com/.+\.git$") {
-                return $origin
-            }
-        }
-    }
-    return "https://github.com/<org>/tradingview-backtest.git"
-}
-
 function Run-Local {
     Require-Command "python"
     python -m venv .venv
@@ -41,19 +26,17 @@ function Run-Local {
 
 function Run-Pipx {
     Require-Command "pipx"
-    $repoUrl = Resolve-RepoUrl
-    pipx install --force "git+$repoUrl"
-    tradingview-backtest --help | Out-Null
+    pipx install --force .
+    hyperview --help | Out-Null
     Write-Host "Bootstrap complete. Run commands with:"
-    Write-Host "  tradingview-backtest <command>"
+    Write-Host "  hyperview <command>"
 }
 
 function Run-Uvx {
     Require-Command "uvx"
-    $repoUrl = Resolve-RepoUrl
-    uvx --from "git+$repoUrl" tradingview-backtest --help | Out-Null
+    uvx --from . hyperview --help | Out-Null
     Write-Host "Bootstrap complete. Run commands with:"
-    Write-Host "  uvx --from git+$repoUrl tradingview-backtest <command>"
+    Write-Host "  uvx --from . hyperview <command>"
 }
 
 function Run-Pip {
