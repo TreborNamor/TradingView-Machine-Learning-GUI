@@ -1,0 +1,24 @@
+# Python
+.pycache/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Virtual environments
+.venv/
+
+# IDE / editor
+.vscode/
+.env
+
+# Logs
+*.log
+
+# OS artifacts
+Thumbs.db
+desktop.ini
+
+# Local candle files and results
+data/
+results/
