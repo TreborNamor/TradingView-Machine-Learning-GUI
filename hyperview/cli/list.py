@@ -2,16 +2,15 @@ from __future__ import annotations
 
 import argparse
 
-from ..downloader import TradingViewDataClient
+from ..candles import CandleFiles
 from strategy import list_strategies
 
 
 def run_list_data(args: argparse.Namespace, config: dict) -> int:
     data_dir = config.get("data_dir", "data")
-    client = TradingViewDataClient(cache_dir=data_dir)
-    entries = client.list_cached()
+    entries = CandleFiles(data_dir).list()
     if not entries:
-        print("No cached data found.")
+        print("No local candle CSVs found.")
         return 0
     print(
         f"\n{'Exchange':<12} {'Symbol':<10} {'TF':<6} {'Session':<10} {'Adj':<10} "

@@ -9,7 +9,7 @@ from rich.console import Console
 
 from ..models import BacktestMetrics, BacktestResult, CandleRequest, RiskParameters
 from ..presets import find_preset, strategy_preset_path
-from ..backtest.engine import TradingViewLikeBacktester
+from ..backtest.engine import Backtester
 from ..utils import format_time
 from .formatting import _resolve, load_candles, generate_signals, resolve_pairlist, print_summary_table
 from strategy import list_strategies
@@ -77,7 +77,7 @@ def _run_single_backtest(
 
         # 3. Run backtest
         risk = RiskParameters.from_mode(mode, sl, tp)
-        backtester = TradingViewLikeBacktester(
+        backtester = Backtester(
             candle_request=candle_request, 
             initial_equity=initial_capital
         )

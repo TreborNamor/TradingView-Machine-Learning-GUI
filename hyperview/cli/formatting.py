@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 
-from ..downloader import TradingViewDataClient
+from ..candles import CandleFiles
 from ..utils import format_time
 from strategy import get_strategy, BaseStrategy
 
@@ -37,11 +37,7 @@ def parse_pair(entry: str) -> tuple[str, str]:
 
 
 def resolve_pairlist(args: argparse.Namespace, config: dict) -> list[tuple[str, str]]:
-    """Return list of (symbol, exchange) tuples from --pairs, --symbol, or config pairlist."""
-    # Explicit --pairs (download-data)
-    pairs_arg = getattr(args, "pairs", None)
-    if pairs_arg:
-        return [parse_pair(p) for p in pairs_arg]
+    """Return (symbol, exchange) tuples from --symbol or the configured pair list."""
     # Explicit --symbol (backtest / hyperopt)
     symbol = getattr(args, "symbol", None)
     if symbol:
@@ -50,7 +46,7 @@ def resolve_pairlist(args: argparse.Namespace, config: dict) -> list[tuple[str, 
     entries = config.get("pairlist", [])
     if not entries:
         raise SystemExit(
-            "Error: No pairs specified. Either use --pairs / --symbol on the CLI,\n"
+            "Error: No pairs specified. Either use --symbol on the CLI,\n"
             "or define a 'pairlist' in your config file."
         )
     return [parse_pair(e) for e in entries]
@@ -64,12 +60,11 @@ def load_candles(
     quiet: bool = False,
     compact: bool = False,
 ) -> pd.DataFrame:
-    """Load cached candle data and print progress."""
+    """Load local candle data and print progress."""
     if not quiet and not compact:
         print(f"\n[{step}] Loading candle data...")
     t0 = time.time()
-    client = TradingViewDataClient(cache_dir=data_dir)
-    candles = client.get_history(candle_request, cache_only=True)
+    candles = CandleFiles(data_dir).load(candle_request)
     if not quiet and not compact:
         print(f"      {len(candles)} candles loaded ({format_time(time.time() - t0)})")
     if compact:

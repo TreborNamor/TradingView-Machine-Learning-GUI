@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 
 from ..config import load_config
-from .download import run_download_data
+from .data import run_import_csv
 from .backtest import run_backtest
 from .hyperopt import run_hyperopt
 from .pine import run_pine_analyze_best_when, run_pine_batch_optimize, run_pine_optimize
@@ -13,24 +13,17 @@ from .list import run_list_data, run_list_strategies
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="hyperview",
-        description="HyperView - CLI-driven TradingView strategy backtester and hyper-optimizer",
+        description="HyperView - offline strategy backtesting and optimization",
     )
     parser.add_argument("--config", default=None, help="Path to config.json (default: auto-detect)")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    # ------ download-data ------
-    dl = subparsers.add_parser("download-data", help="Download candle data for one or more pairs")
-    dl.add_argument("--pairs", nargs="+", default=None, help="Pairs to download (e.g. NASDAQ:NFLX COINBASE:BTCUSD); falls back to config pairlist")
-    dl.add_argument(
-        "--timeframe",
-        nargs="+",
-        default=None,
-        help="One or more bar intervals to download (e.g. 1h 15m); falls back to config timeframe",
-    )
-    dl.add_argument("--start", default=None)
-    dl.add_argument("--end", default=None)
-    dl.add_argument("--session", default=None)
-    dl.add_argument("--adjustment", default="splits", help="Price adjustment: splits, dividends, none (default: splits)")
+    csv = subparsers.add_parser("import-csv", help="Import a local candle CSV")
+    csv.add_argument("file", help="Local CSV file with time, open, high, low, and close columns")
+    csv.add_argument("--symbol", required=True, help="Dataset key in EXCHANGE:SYMBOL form")
+    csv.add_argument("--timeframe", default=None, help="Bar interval (defaults to config)")
+    csv.add_argument("--session", choices=["regular", "extended"], default=None, help="Session label (defaults to config)")
+    csv.add_argument("--adjustment", choices=["splits", "dividends", "none"], default="splits")
 
     # ------ backtest ------
     bt = subparsers.add_parser("backtest", help="Run a single backtest with fixed SL/TP")
@@ -157,7 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("--min-trades", type=int, default=None, help="Minimum trade count gate for ranking buckets")
     pa.add_argument("--report-dir", default=None, help="Output folder for refreshed reports")
     # ------ list-data ------
-    subparsers.add_parser("list-data", help="List cached candle datasets")
+    subparsers.add_parser("list-data", help="List local candle CSVs")
 
     # ------ list-strategies ------
     subparsers.add_parser("list-strategies", help="List registered strategies")
@@ -166,7 +159,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 _COMMANDS = {
-    "download-data": run_download_data,
+    "import-csv": run_import_csv,
     "backtest": run_backtest,
     "hyperopt": run_hyperopt,
     "pine-optimize": run_pine_optimize,
@@ -185,4 +178,7 @@ def main() -> int:
     if handler is None:
         parser.error(f"unknown command: {args.command}")
         return 1
-    return handler(args, config)
+    try:
+        return handler(args, config)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"Error: {exc}\n")
