@@ -6,7 +6,7 @@ import random
 import time
 from typing import Any
 
-from ..backtest.engine import TradingViewLikeBacktester
+from ..backtest.engine import Backtester
 from ..models import BacktestMetrics, CandleRequest, Objective, RiskParameters, Trade
 from .inputs import SearchDimension
 
@@ -162,7 +162,7 @@ def evaluate_with_backtester(
     if signal_count < min_signals:
         return None
 
-    backtester = TradingViewLikeBacktester(candle_request=candle_request, initial_equity=100_000.0)
+    backtester = Backtester(candle_request=candle_request, initial_equity=100_000.0)
     risk = RiskParameters.from_mode(mode, sl_pct, tp_pct)
     result = backtester.run(signal_frame, risk, mode)  # dynamic SL/TP from strategy is applied when available
     if result.metrics.trade_count < min_trades:
