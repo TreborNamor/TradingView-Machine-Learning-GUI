@@ -1,469 +1,61 @@
 # HyperView
 
-**Turn TradingView ideas into testable, terminal-speed trading systems.**
+HyperView is an offline command line toolkit for backtesting Python strategies and optimizing their parameters with local historical candle data. It does not connect to a market data service or use browser credentials.
 
-HyperView is a CLI-first toolkit for downloading TradingView market data, backtesting Python strategies with Pine-like execution behavior, and optimizing parameters in a repeatable workflow.
+[Vietnamese documentation](README.vi.md)
 
-Vietnamese version: [README.vi.md](README.vi.md)
+## Install from a local checkout
 
-## Support This Project
-
-If you discover a strong strategy using this repo, please consider giving the project a **star** and **forking** it to support further development.
-
-## Pain Points
-
-- Manual optimization on TradingView charts is slow, hard to reproduce, and difficult to audit.
-- Results often diverge between Pine and local scripts because fill assumptions differ.
-- Data, presets, and reports are scattered across CSVs, notebooks, and ad-hoc scripts.
-- Multi-strategy and multi-pair research takes too long without a standardized pipeline.
-
-## Solution
-
-- A unified CLI workflow: `download -> signal -> backtest -> optimize -> export artifacts`.
-- A TradingView-like backtester (next-bar-open entries + intrabar SL/TP path simulation).
-- Automatic preset/report/context storage for comparison and reproducible reruns.
-- Pine input optimization with best-parameter injection into exported Pine scripts.
-
-## Key Features
-
-- Historical download from TradingView websocket (up to ~40K bars with eligible authenticated session).
-- Python strategy framework + TA-Lib (20 wrapped indicators + direct TA-Lib access).
-- Backtesting with mathematically correct portfolio aggregation from combined equity curves.
-- SL/TP optimization via Optuna (TPE), with top preset persistence.
-- Two-stage Pine optimization + batch optimization for multiple strategy files.
-- Structured artifacts (`data/`, `results/`, `strategies/raw/`, `strategies/optimized/`).
-
-## FAQ (Pro Account & Tick Data)
-
-### Can I use HyperView without a TradingView Pro account?
-
-Yes. You can still use download, backtest, and optimization features without Pro.  
-In practice, data depth is typically lower for anonymous/non-authenticated sessions (often around ~5K bars), while authenticated paid sessions can reach higher limits (up to ~40K bars, depending on account/session availability).
-
-### Does HyperView support tick data?
-
-No. HyperView is candle/timeframe based (`1m`, `5m`, `15m`, `1h`, etc.), not tick-by-tick data stream based.
-
-### Is `1m` data equivalent to tick data?
-
-No. `1m` is still aggregated OHLCV bar data, not raw market ticks.
-
-### Can this be used for tick-level/HFT validation?
-
-Not natively in the current architecture. The backtester uses bar-level + intrabar-path assumptions, not full tick replay.
-
-### Do I need any TradingView API key?
-
-No. The downloader uses TradingView websocket/session mechanics and optional local browser session credentials.
-
-## Practical Outcomes
-
-- Faster strategy research loops by replacing chart-click workflows with automated CLI pipelines.
-- Easier team collaboration through consistent presets, reports, and saved contexts.
-- Lower mismatch risk when moving from Pine ideas to quantitative validation.
-- Better scaling for multi-strategy, multi-symbol, and multi-timeframe experiments.
-
-## Improvements Over The Original Fork Source
-
-The fork improvements are not only cosmetic; they are implemented as concrete workflow tasks:
-
-1. **CLI Standardization Task**
-   - Unified command entry around `tradingview-backtest`.
-   - Kept backward-compatible aliases: `hyperview`, `python -m hyperview`.
-   - Goal: reduce team friction across local terminal + AI CLI usage.
-
-2. **Pine Optimization Pipeline Task**
-   - Added optimized Pine export with best params injected into defaults.
-   - Added compact filename metrics (`np/dd/pf/tc`) for fast scanning.
-   - Added per-run metadata headers in exported Pine snapshots.
-
-3. **Batch Orchestration Task**
-   - Added batch runner to optimize multiple Pine files from `strategies/raw/`.
-   - Added matrix execution for symbols/timeframes.
-   - Added leaderboard outputs for top results aggregation.
-
-4. **Artifact Contract Task**
-   - Standardized directories:
-     - `strategies/raw/`
-     - `strategies/optimized/`
-     - `results/optimizations/<symbol>/<timeframe>/`
-   - Goal: deterministic outputs for commit/push/audit and easier collaboration.
-
-5. **Automation & Onboarding Task**
-   - Added cross-platform bootstrap scripts (`.cmd`, `.ps1`, `.sh`).
-   - Added GitHub release workflow and build smoke checks.
-   - Added Codex/Claude quick workflow guidance in docs.
-
-## Prerequisites
-
-### Core runtime requirements
-
-- **Python 3.11+**
-- **TA-Lib** — installed automatically by `pip install`. Pre-built wheels are available for major OS/Python combinations.
-- **rich** — installed automatically for CLI tables/panels/progress UI.
-- **Firefox** *(optional)* — for authenticated TradingView session reuse (higher historical bar limits).
-
-### Additional requirements to use fork improvements fully
-
-- **Git + GitHub CLI (`gh`)** — needed for release automation, fork sync, and GitHub-native workflow management.
-- **One of `uvx` / `pipx` / `pip`** — needed for portable install/run modes documented in this fork.
-- **Writable workspace for artifacts** — required because this fork intentionally tracks richer outputs in:
-  - `data/`
-  - `results/`
-  - `strategies/raw/`
-  - `strategies/optimized/`
-
-### Verification baseline (recommended before serious runs)
+Use Python 3.11 or newer. From the project directory:
 
 ```bash
-python -m unittest discover -s tests -v
-python -m hyperview --help
-python -m hyperview list-strategies
+python -m pip install -e .
+hyperview --help
 ```
 
-## Install & Run Anywhere
+The package is named `hyperview-backtest` and the command is `hyperview`. You can also run `python -m hyperview`. The bootstrap scripts in `scripts/` support local, pip, pipx, and uvx installation from the checkout. Installation may need to download dependencies. Running the toolkit uses local inputs.
 
-Canonical CLI command is now `tradingview-backtest`.  
-Backwards-compatible aliases still work: `tvbacktest`, `hyperview`, and `python -m hyperview`.
+## Load historical candles
 
-### Option A (Recommended, npx-like): `uvx`
+Use data you have permission to use for backtesting. The CSV must have a header and the columns `time,open,high,low,close`. The optional `volume` column is useful for strategies that need it. Use UTC epoch seconds or ISO 8601 timestamps throughout the `time` column. Timestamps without an offset are interpreted as UTC. Prices and volume must be numeric.
 
-```bash
-# Run directly from GitHub (no long-lived install)
-uvx --from git+https://github.com/<org>/tradingview-backtest.git tradingview-backtest --help
+```csv
+time,open,high,low,close,volume
+2026-01-02T14:30:00Z,100,102,99,101,2500
+2026-01-02T14:35:00Z,101,103,100,102,2800
 ```
 
 ```bash
-# After publishing to PyPI
-uvx tradingview-backtest --help
-```
-
-### Option B (npm -g-like): `pipx`
-
-```bash
-pipx install tradingview-backtest
-tradingview-backtest --help
-```
-
-### Option C (Universal fallback): `pip`
-
-```bash
-python -m pip install tradingview-backtest
-python -m hyperview --help
-```
-
-### Bootstrap Scripts (from this repo)
-
-```bash
-# Windows (cmd)
-scripts\bootstrap.cmd local
-
-# Windows (PowerShell)
-.\scripts\bootstrap.ps1 -Mode local
-
-# Linux/macOS
-./scripts/bootstrap.sh local
-```
-
-## Quick Start (Project Development)
-
-```bash
-# Install in editable mode (creates `tradingview-backtest`, `tvbacktest`, and `hyperview`)
-pip install -e .
-
-# Download data for specific pairs
-tradingview-backtest download-data --pairs NASDAQ:NFLX NASDAQ:AAPL --timeframe 1h --session extended
-
-# Or define your pairs in config.json and download multiple timeframes at once:
-tradingview-backtest download-data --timeframe 1h 15m
-
-# Run a single backtest (uses config pairlist)
-tradingview-backtest backtest --sl 3.23 --tp 13.06 --mode long
-
-# Or target a specific symbol using values from a hyperopt preset file
-tradingview-backtest backtest --symbol NASDAQ:NFLX --preset-file results/adx_stochastic_presets.json
-
-# Hyper-optimize SL/TP across all pairs in config
-tradingview-backtest hyperopt --mode long
-
-# List cached data and registered strategies
-tradingview-backtest list-data
-tradingview-backtest list-strategies
-```
-
-You can still run via `python -m hyperview` for environments that prefer module execution.
-
-Python bytecode is redirected into the project-level `.pycache/` directory, so runtime imports do not create scattered `__pycache__` folders under `hyperview/` or `strategy/`.
-
-## Fast Workflow With Codex CLI / Claude Code
-
-This repo works well with both **Codex CLI** and **Claude Code** for AI-assisted development.
-
-### 1) One-time setup
-
-```bash
-# Clone repo
-git clone https://github.com/hungpixi/tradingview-backtest.git
-cd tradingview-backtest
-
-# Bootstrap local env (cross-platform script)
-# Windows:
-scripts\bootstrap.cmd local
-# Linux/macOS:
-./scripts/bootstrap.sh local
-```
-
-### 2) Prompt examples for AI CLI
-
-- `"Run pine-batch-optimize for OANDA:XAUUSD on 15m and summarize best result."`
-- `"Add a new CLI flag for pine-optimize and include unit tests."`
-- `"Refactor hyperview/cli/pine.py but keep command behavior backward-compatible."`
-- `"Review this branch for regressions in backtest and pine optimize flow."`
-
-### 3) Quick verification before commit
-
-```bash
-python -m unittest discover -s tests -v
-python -m hyperview --help
-python -m hyperview list-strategies
-```
-
-### 4) Tips for better AI output quality
-
-- Be explicit about the goal and desired output (specific files/reports/commands).
-- Always require verification commands before an AI says work is done.
-- For larger changes, ask for scoped commits (`feat`, `chore`, `docs`).
-- In this repo, prioritize real CLI validation (`download-data`, `backtest`, `hyperopt`, `pine-optimize`) rather than code-only edits.
-
-## How It Works
-
-1. **Download** — Connects to TradingView's websocket using your existing Firefox session cookies. Supports up to 40K historical bars on paid plans with automatic backfill.
-2. **Signal** — Runs a pluggable strategy (e.g. the included MACD+RSI or ADX+Stochastic) in pure Python with TA-Lib indicator parity.
-3. **Backtest** — Simulates trades bar-by-bar using TradingView-parity fill assumptions (next-bar-open entry, intrabar SL/TP exit ordering). Multi-pair runs produce a true **PORTFOLIO** aggregate row with combined equity-curve statistics.
-4. **Hyper-Optimize** — Runs Bayesian optimization (Optuna TPE) across SL/TP combinations, then updates a strategy preset file with the best result for each pair/context.
-
-## Terminal Output
-
-Both the backtest and hyperopt commands produce styled terminal output using [rich](https://github.com/Textualize/rich):
-
-- **Backtest summary** — A bordered table with colored directional arrows (▲ green for gains, ▼ red for losses) on Return, Drawdown, Expectancy, and Worst Trade, using readable short labels that fit a normal terminal width. When multiple pairs are run, a **PORTFOLIO** row is appended with mathematically correct aggregate statistics computed from a combined equity curve (not simple averages).
-- **Hyperopt results** — A panel header showing strategy/mode/timeframe, bullet-point data and signal summaries per pair, and a top-N results table with cyan-highlighted parameter columns (SL/TP) visually separated from metric columns.
-
-## Repository Layout
-
-```
-pyproject.toml              Package metadata & CLI entry point
-config.json                 Default configuration (timeframe, pairlist, opt ranges)
-config.schema.json          JSON Schema for editor validation & autocompletion
-data/                       Cached candle CSVs (auto-generated)
-results/                    Optimization presets & reports (auto-generated)
-strategies/raw/             Source Pine scripts for optimization input
-strategies/optimized/       Best optimized Pine exports (filename includes metrics)
-```
-
-### `strategy/` — Pluggable Strategy Framework
-
-```
-strategy/
-├── __init__.py             Plugin registry & auto-discovery
-├── base.py                 BaseStrategy ABC & prepare_candles()
-├── indicators.py           TA-Lib wrappers, conversion helpers & signal toolkit
-├── adx_stochastic.py       ADX+Stochastic strategy
-└── macd_rsi.py             MACD+RSI strategy
-```
-
-### `hyperview/` — Core Engine
-
-```
-hyperview/
-├── __main__.py             Module entry point (python -m hyperview)
-├── config.py               Config loader (JSON + CLI overrides + env vars)
-├── models.py               Shared dataclasses (CandleRequest, Trade, BacktestMetrics, …)
-├── presets.py              Preset load/save for optimized SL/TP parameters
-├── validators.py           Configuration & preset validation rules
-├── runtime.py              Bytecode cache redirection
-│
-├── cli/                    CLI router & subcommand handlers
-│   ├── __init__.py         Argument parser & main() dispatcher
-│   ├── formatting.py       Shared formatting helpers (rich tables, arrow decorators)
-│   ├── backtest.py         backtest command
-│   ├── download.py         download-data command
-│   ├── hyperopt.py         hyperopt command
-│   └── list.py             list-data & list-strategies commands
-│
-├── backtest/
-│   └── engine.py           TradingView-parity OHLC simulator
-│
-├── downloader/
-│   ├── client.py           TradingView websocket downloader & cache orchestration
-│   ├── cache.py            CSV-backed local candle cache
-│   ├── credentials.py      Firefox credential extraction
-│   ├── session.py          WebSocket chart session manager
-│   └── timeframes.py       Timeframe constants & utilities
-│
-└── hyperopt/
-    └── optimizer.py        Bayesian optimizer (Optuna TPE)
-```
-
-## Configuration
-
-HyperView loads defaults from `config.json` at the project root. CLI flags always override config values.
-
-The sample below shows a customized setup; if a key is omitted, HyperView falls back to runtime defaults.
-
-```json
-{
-    "timeframe": "1h",
-    "session": "regular",
-    "mode": "long",
-    "strategy": "adx_stochastic",
-    "initial_capital": 100000,
-    "data_dir": "data",
-    "output_dir": "results",
-    "pairlist": [
-        "NASDAQ:NFLX",
-        "NASDAQ:TSLA",
-        "COINBASE:BTCUSD",
-        "COINBASE:ETHUSD"
-    ],
-    "optimization": {
-        "n_trials": 200,
-        "objective": "net_profit_pct",
-        "top_n": 10,
-        "sl_range": { "min": 1.0, "max": 15.0 },
-        "tp_range": { "min": 1.0, "max": 15.0 }
-    }
-}
-```
-
-Use `--config /path/to/custom.json` to load a different file.
-
-### Pairlist
-
-The `pairlist` array defines the symbols you want to work with. Every entry must use the `EXCHANGE:SYMBOL` format — this lets you mix pairs from different exchanges in a single config:
-
-```json
-"pairlist": [
-    "NASDAQ:NFLX",
-    "NASDAQ:TSLA",
-    "NASDAQ:AAPL",
-    "COINBASE:BTCUSD"
-]
-```
-
-When you run a command without `--pairs` or `--symbol`, HyperView automatically uses the config pairlist — downloading, backtesting, or optimizing every pair in sequence. If you pass `--pairs` or `--symbol` on the CLI, the config pairlist is ignored for that run.
-
-You can maintain separate config files for different asset classes:
-
-```bash
-hyperview --config stocks.json download-data
-hyperview --config crypto.json hyperopt --mode long
-```
-
-## CLI Reference
-
-All command examples below can use `tradingview-backtest` (recommended) or legacy alias `hyperview`.
-
-## Migration Notes
-
-- `hyperview` command is still supported for backward compatibility.
-- New canonical command for docs/releases is `tradingview-backtest`.
-- Short alias `tvbacktest` is also available.
-
-### `download-data` — Fetch Candle Data
-
-```bash
-# Download all pairs from config pairlist
-hyperview download-data
-
-# Or specify pairs directly, including multiple timeframes
-hyperview download-data --pairs NASDAQ:NFLX NASDAQ:AAPL NASDAQ:TSLA --timeframe 1h 15m --start 2023-01-03
-```
-
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--pairs` | No | config pairlist | One or more `EXCHANGE:SYMBOL` pairs (overrides pairlist) |
-| `--timeframe` | No | config | One or more bar intervals: `1m` `5m` `15m` `1h` `4h` `1d` etc. |
-| `--start` / `--end` | No | — | Date range (ISO format) |
-| `--session` | No | config | `regular` or `extended` |
-| `--adjustment` | No | `splits` | Price adjustment (`splits`, `dividends`, `none`) |
-
-### `backtest` — Single Strategy Evaluation
-
-```bash
-# Backtest all pairs from config pairlist
-hyperview backtest --sl 5.0 --tp 5.0 --mode long --start 2023-01-03
-
-# Or target a specific symbol using a preset file created by hyperopt
-hyperview backtest --symbol NASDAQ:NFLX --preset-file results/adx_stochastic_presets.json --start 2023-01-03
-```
-
-If `--sl` and `--tp` are omitted, HyperView looks for a matching entry in the provided `--preset-file` using `pair + timeframe + session + adjustment + mode`. CLI values still override preset-file values.
-
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--symbol` | No | config pairlist | `EXCHANGE:SYMBOL` pair (overrides pairlist) |
-| `--sl` | No* | — | Stop-loss % (*required unless a matching `--preset-file` entry exists) |
-| `--tp` | No* | — | Take-profit % (*required unless a matching `--preset-file` entry exists) |
-| `--preset-file` | No | auto-detected | Path to a strategy preset JSON (auto-detects `<strategy>_presets.json` in output dir) |
-| `--strategy` | No | config | Strategy name (e.g. `macd_rsi`, `adx_stochastic`) |
-| `--mode` | No | `long` | `long`, `short`, or `both` |
-| `--timeframe`, `--session`, `--adjustment`, `--start`, `--end` | No | config / defaults | Standard filters |
-
-### `hyperopt` — Hyper-Optimize SL/TP
-
-```bash
-# Optimize all pairs from config pairlist (runs one optimization per pair)
-hyperview hyperopt --n-trials 300
-
-# Or target a specific symbol
-hyperview hyperopt --symbol NASDAQ:NFLX --n-trials 300
-```
-
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--symbol` | No | config pairlist | `EXCHANGE:SYMBOL` pair (overrides pairlist) |
-| `--sl-min`, `--sl-max` | No | config | Stop-loss % search range |
-| `--tp-min`, `--tp-max` | No | config | Take-profit % search range |
-| `--n-trials` | No | config | Number of Bayesian optimization trials (default: 200) |
-| `--objective` | No | config | `net_profit_pct` `profit_factor` `win_rate_pct` `max_drawdown_pct` `trade_count` |
-| `--top-n` | No | config | Number of top candidates to keep |
-| `--strategy`, `--mode`, `--timeframe`, `--adjustment`, etc. | No | config / defaults | Standard filters |
-
-### `list-data` — Show Cached Datasets
-
-```bash
+hyperview import-csv ./candles.csv --symbol DEMO:EXAMPLE --timeframe 5m --session regular
 hyperview list-data
-```
-
-### `list-strategies` — Show Available Strategies
-
-```bash
 hyperview list-strategies
 ```
 
-### `pine-optimize` — Optimize Pine Inputs + Export Best Pine
+The import validates the CSV, sorts by time, and keeps the first row for each timestamp. It writes to the configured `data_dir` (by default `data/`). It leaves the source file intact and refuses to overwrite an existing destination.
+
+You can also put compatible CSVs in that directory directly. The filename for the example is `5m-regular-DEMO-EXAMPLE.csv`. The older spelling `DEMO_EXAMPLE_5m_regular.csv` also works. For an adjustment label of `dividends` or `none`, append it to the stem with the matching separator. The default label is `splits`. Session and adjustment labels select the file and do not modify its data. Files from previous versions should only be used if your license permits backtesting.
+
+## Backtest and optimize
 
 ```bash
-hyperview pine-optimize --pine-file strategies/raw/smc_swing_strategy.pine --symbol OANDA:XAUUSD --timeframe 15m
+hyperview backtest --symbol DEMO:EXAMPLE --timeframe 5m --session regular \
+  --strategy macd_rsi --sl 3 --tp 6 --mode long
+
+hyperview hyperopt --symbol DEMO:EXAMPLE --timeframe 5m --session regular \
+  --strategy macd_rsi --n-trials 50
 ```
 
-- Exports best Pine by default to `strategies/optimized/`.
-- Default optimized filename template:
-  `{symbol}_{tf}_{strategy}_np{net}_dd{dd}_pf{pf}_tc{trades}.pine`
-- Pair/timeframe reports are written under:
-  `results/optimizations/<symbol>/<timeframe>/`
+Use a representative dataset with enough bars for the strategy. Set `--start` and `--end` to restrict the data. The start is inclusive and the end is exclusive. Omit `--symbol` to use the configured `pairlist`. Import a separate CSV for each symbol and timeframe you plan to run. The specialized `smc_swing` optimizer can read multiple timeframes according to `smc.maps` in the configuration.
 
-### `pine-batch-optimize` — Run Matrix Optimization for Many Pine Files
+The optimizer saves stop loss and take profit settings under `results/`. Use `backtest --preset-file PATH` to reuse them. Local `.pine` files can also be used as parameter templates with `pine-optimize` or `pine-batch-optimize`. These commands read local scripts and candles and can write updated copies of the scripts and optimization reports.
 
-```bash
-hyperview pine-batch-optimize --input-dir strategies/raw --symbols OANDA:XAUUSD OANDA:EURUSD --timeframes 15m 1h
-```
+Use `hyperview --config PATH COMMAND` to select a configuration. See [config.json](config.json) and [its schema](config.schema.json) for timeframe, pair list, strategy, data directory, output directory, and optimization settings.
 
-- Runs `pine-optimize` for each `pine x symbol x timeframe`.
-- Writes aggregate leaderboard files:
-  - `results/optimizations/leaderboard.json`
-  - `results/optimizations/leaderboard.md`
+## Backtest assumptions
+
+The simulator uses OHLC bars. Signals normally enter at the next bar's open, and stop loss and take profit fills use an assumed intrabar path. Results are simulations and depend on the dataset, strategy, and fill assumptions.
+
+New Python strategies can extend `BaseStrategy` in `strategy/`. The package is released under the [MIT License](LICENSE).
 
 ## Indicators
 
@@ -539,25 +131,4 @@ class MyStrategy(BaseStrategy):
         return df
 ```
 
-Then use it: `hyperview backtest --symbol NASDAQ:NFLX --strategy my_strategy --sl 5 --tp 5`
-
-## Output Files
-
-Hyperopt updates a strategy preset file in `results/`:
-
-```
-results/macd_rsi_presets.json
-```
-
-Each file stores one best preset per exact `pair + timeframe + session + adjustment + mode`
-combination for that strategy. Re-running hyperopt replaces only the matching entry
-and preserves other contexts already saved in the file.
-
-## Backtest Assumptions
-
-The simulator approximates TradingView's intrabar fill behavior:
-
-- **Entry**: Signal-generated market orders fill on the **next bar open**
-- **Intrabar path**: If a bar opens closer to its high, path is `open → high → low → close`; closer to its low, path is `open → low → high → close`
-- **Position sizing**: 100% of equity per trade, no pyramiding
-- **SL/TP exits**: Checked against the intrabar price path within the same bar
+Then use it: `hyperview backtest --symbol DEMO:EXAMPLE --strategy my_strategy --sl 5 --tp 5`

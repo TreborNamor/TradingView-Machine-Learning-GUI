@@ -17,7 +17,7 @@
         },
         "timeframe": {
             "type": "string",
-            "description": "Candle timeframe for data download, backtesting, and optimization.",
+            "description": "Candle timeframe for backtesting and optimization.",
             "default": "1h",
             "minLength": 1
         },
@@ -46,7 +46,7 @@
         },
         "data_dir": {
             "type": "string",
-            "description": "Directory where downloaded candle data is stored.",
+            "description": "Directory containing local candle CSVs.",
             "default": "data",
             "minLength": 1
         },
