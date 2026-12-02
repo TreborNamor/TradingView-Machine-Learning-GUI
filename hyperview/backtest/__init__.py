@@ -1,5 +1,5 @@
-"""Backtesting engine with TradingView-parity fill assumptions."""
+"""OHLC backtesting engine."""
 
-from .engine import TradingViewLikeBacktester
+from .engine import Backtester
 
-__all__ = ["TradingViewLikeBacktester"]
+__all__ = ["Backtester"]

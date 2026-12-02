@@ -149,8 +149,8 @@ class _MetricsAccumulator:
         self.prev_curve_value = curve_value
 
 
-class TradingViewLikeBacktester:
-    """Backtester that mirrors TradingView's default broker-emulator assumptions."""
+class Backtester:
+    """Simulate next-bar entries and intrabar exits with OHLC candles."""
 
     def __init__(
         self,
