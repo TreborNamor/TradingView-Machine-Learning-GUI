@@ -11,7 +11,7 @@ from .indicators import barssince, crossed_above, crossed_below, macd, rsi
 
 @register_strategy
 class MacdRsiStrategy(BaseStrategy):
-    """Pure-Python MACD-RSI strategy matching the TradingView Pine Script reference."""
+    """MACD and RSI strategy for historical candles."""
 
     strategy_name = "macd_rsi"
 
