@@ -8,7 +8,7 @@ from typing import Any, Callable
 
 import pandas as pd
 
-from ..backtest.engine import TradingViewLikeBacktester
+from ..backtest.engine import Backtester
 from ..utils import format_time
 from ..models import (
     BacktestMetrics, CandleRequest, Mode, MultiPairCandidate,
@@ -141,7 +141,7 @@ class _Optimizer(_BaseOptimizer):
         strategy: BaseStrategy,
         initial_equity: float = 100_000.0,
     ) -> None:
-        self.backtester = TradingViewLikeBacktester(
+        self.backtester = Backtester(
             candle_request=candle_request,
             initial_equity=initial_equity,
         )
@@ -195,7 +195,7 @@ class _MultiPairOptimizer(_BaseOptimizer):
     ) -> None:
         self.pair_data = pair_data
         self.backtesters = [
-            TradingViewLikeBacktester(candle_request=cr, initial_equity=initial_equity)
+            Backtester(candle_request=cr, initial_equity=initial_equity)
             for _, _, _, _, cr in pair_data
         ]
         self.compiled_signal_frames = [
