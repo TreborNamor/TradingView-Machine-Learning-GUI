@@ -1,16 +1,14 @@
-"""HyperView — CLI-driven TradingView strategy backtester and hyper-optimizer."""
+"""HyperView — Offline strategy backtesting and optimization."""
 
 from .runtime import configure_pycache
 
 configure_pycache()
 
-from .backtest import TradingViewLikeBacktester
-from .downloader import TradingViewDataClient
+from .backtest import Backtester
 from strategy import get_strategy, list_strategies
 
 __all__ = [
-    "TradingViewDataClient",
-    "TradingViewLikeBacktester",
+    "Backtester",
     "get_strategy",
     "list_strategies",
 ]
